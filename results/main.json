@@ -1,0 +1,19 @@
+[
+  {"shape": "plate", "params": [0.45], "grid": 32, "n": 1.5, "dpl": 30},
+  {"shape": "cylinder", "params": [0.87], "grid": 28, "n": 2.0, "dpl": 20},
+  {"shape": "prism", "params": [7, 1.14], "grid": 28, "n": 2.5, "dpl": 25},
+  {"shape": "prism", "params": [6, 1.0], "grid": 32, "n": 3.0, "dpl": 30},
+  {"shape": "capsule", "params": [0.56], "grid": 32, "n": 3.5, "dpl": 30},
+  {"shape": "bisphere", "params": [1.1], "grid": 20, "n": 4.0, "dpl": 30},
+  {"shape": "prism", "params": [6, 1.0], "grid": 24, "n": 3.0, "dpl": 15},
+  {"shape": "box", "params": [0.78, 1.23], "grid": 23, "n": 3.5, "dpl": 20},
+  {"shape": "ellipsoid", "params": [0.85, 0.76], "grid": 22, "n": 4.0, "dpl": 25},
+  {"shape": "ellipsoid", "params": [0.64, 1.37], "grid": 27, "n": 1.5, "dpl": 15},
+  {"shape": "box", "params": [0.76, 0.67], "grid": 33, "n": 2.0, "dpl": 30},
+  {"shape": "prism", "params": [8, 1.28], "grid": 31, "n": 2.5, "dpl": 20},
+  {"shape": "prism", "params": [6, 1.04], "grid": 36, "n": 3.0, "dpl": 30},
+  {"shape": "plate", "params": [0.39], "grid": 38, "n": 3.5, "dpl": 30},
+  {"shape": "cylinder", "params": [0.68], "grid": 26, "n": 4.0, "dpl": 30},
+  {"shape": "capsule", "params": [0.47], "grid": 23, "n": 3.25, "dpl": 27},
+  {"shape": "prism", "params": [7, 0.84], "grid": 25, "n": 3.75, "dpl": 28}
+]

@@ -1,0 +1,18 @@
+[
+  {"shape": "capsule", "params": [0.53], "grid": 17, "n": 4.0, "dpl": 15},
+  {"shape": "plate", "params": [0.57], "grid": 21, "n": 4.0, "dpl": 15},
+  {"shape": "cylinder", "params": [0.72], "grid": 19, "n": 4.0, "dpl": 15},
+  {"shape": "bisphere", "params": [1.06], "grid": 17, "n": 4.0, "dpl": 15},
+  {"shape": "capsule", "params": [0.71], "grid": 21, "n": 4.0, "dpl": 15},
+  {"shape": "plate", "params": [0.42], "grid": 25, "n": 4.0, "dpl": 15},
+  {"shape": "cylinder", "params": [0.89], "grid": 23, "n": 4.0, "dpl": 15},
+  {"shape": "bisphere", "params": [1.19], "grid": 19, "n": 4.0, "dpl": 15},
+  {"shape": "capsule", "params": [0.53], "grid": 17, "n": 4.0, "dpl": 30},
+  {"shape": "plate", "params": [0.57], "grid": 21, "n": 4.0, "dpl": 30},
+  {"shape": "cylinder", "params": [0.72], "grid": 19, "n": 4.0, "dpl": 30},
+  {"shape": "bisphere", "params": [1.06], "grid": 17, "n": 4.0, "dpl": 30},
+  {"shape": "capsule", "params": [0.71], "grid": 21, "n": 4.0, "dpl": 30},
+  {"shape": "plate", "params": [0.42], "grid": 25, "n": 4.0, "dpl": 30},
+  {"shape": "cylinder", "params": [0.89], "grid": 23, "n": 4.0, "dpl": 30},
+  {"shape": "bisphere", "params": [1.19], "grid": 19, "n": 4.0, "dpl": 30}
+]

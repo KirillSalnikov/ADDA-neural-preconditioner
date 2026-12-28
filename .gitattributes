@@ -1,0 +1,8 @@
+* text=auto
+*.py text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.npz -text -diff
+*.svg text eol=lf
+vendor/adda/** linguist-vendored
+docs/assets/** linguist-generated

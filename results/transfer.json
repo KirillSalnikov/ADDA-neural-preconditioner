@@ -1,0 +1,8 @@
+[
+  {"shape": "cylinder", "params": [0.78], "grid": 48, "n": 2.0, "dpl": 30.0},
+  {"shape": "ellipsoid", "params": [0.71, 0.95], "grid": 56, "n": 2.5, "dpl": 30.0},
+  {"shape": "plate", "params": [0.46], "grid": 56, "n": 3.0, "dpl": 30.0},
+  {"shape": "capsule", "params": [0.55], "grid": 40, "n": 3.5, "dpl": 30.0},
+  {"shape": "prism", "params": [7.0, 0.64], "grid": 32, "n": 4.0, "dpl": 30.0},
+  {"shape": "bisphere", "params": [1.16], "grid": 28, "n": 4.0, "dpl": 30.0}
+]

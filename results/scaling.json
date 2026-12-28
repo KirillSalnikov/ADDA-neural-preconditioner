@@ -1,0 +1,6 @@
+[
+  {"shape": "prism", "params": [6, 1], "grid": 40, "n": 3.0, "dpl": 30},
+  {"shape": "prism", "params": [6, 1], "grid": 48, "n": 3.0, "dpl": 30},
+  {"shape": "prism", "params": [6, 1.0], "grid": 64, "n": 3.0, "dpl": 30},
+  {"shape": "prism", "params": [6, 1.0], "grid": 72, "n": 3.0, "dpl": 30}
+]
