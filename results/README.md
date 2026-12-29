@@ -126,7 +126,20 @@ The first six points reuse the $n=3$ row of the DPL 30 heatmap. The continuation
 
 At $g=64$, 227,072 dipoles give 681,216 complex unknowns. The median Y+X count fell from 2,047 to 1,467.5. Preparing and saving the matrices took 1.029 seconds of the 340.530 seconds including ADDA. The baseline took 432.484 seconds. The ratio is 1.270×. The table shows medians of total times and a separate median setup column. Setup is already included in the neural total.
 
-At $g=72$ the prism has 323,424 dipoles. Both repeats used 2,330 iterations with NPW and 1,793 with the network. The ratio of median times was 1.246× (667.707 s versus 536.045 s). The largest native solve in this series is $g=72$. Export checks extend to $g=128$. Repeating the four larger comparisons on a CPU may take more than an hour.
+At $g=72$ the prism has 323,424 dipoles. Both repeats used 2,330 iterations with NPW and 1,793 with the network. The ratio of median times was 1.246× (667.707 s versus 536.045 s).
+
+At $g=96$ there are **766,464 dipoles** and 2,299,392 complex unknowns. Each trial includes both polarizations. The two trials with the learned correction finished sooner in either run order.
+
+| Repeat | First arm | Iterations NPW → neural | NPW | Neural including setup | Setup alone |
+|---|---|---:|---:|---:|---:|
+| 1 | NPW | 4,043 → 2,846 | 3,255.725 s | 2,072.597 s | 3.961 s |
+| 2 | Neural | 4,038 → 2,862 | 2,874.623 s | 2,053.554 s | 3.828 s |
+
+The ratio of median times is **1.486×** (3,065.174 s versus 2,063.076 s). The analytical timings differ by 381 s across runs, so the exact speedup depends on load. The median iteration count fell by 29.4%. A half-integer median is the average of two integer counts.
+
+At $g=96$ the worst recomputed relative residual was 9.44 × 10⁻⁶. The largest [relative difference in extinction efficiency](#extinction-on-both-grids) was 6.46 × 10⁻⁶, on the X polarization in the second repeat. The `qext_y` and `qext_x` columns in [the trial data](scaling.csv) contain the original efficiencies for each run.
+
+Allow several hours to repeat the series. Use the same command with `--resume` after an interruption. Every completed pair is checked and reused.
 
 ```bash
 python3 -m npw benchmark --cases results/scaling.json --repeats 2 --out run/larger

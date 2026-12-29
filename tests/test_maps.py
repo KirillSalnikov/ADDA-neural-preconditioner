@@ -85,18 +85,29 @@ def test_local_readout_and_missing_run(tmp_path):
 
 
 def test_native_scaling_includes_export_and_both_polarizations():
+    from tools.extinction import differences
+
     cases = verify.cases("scaling")
     r = verify.panel("scaling")
     measurements = {cases[v["case"]].grid: v for v in r["cases"]}
-    assert set(measurements) == {40, 48, 64, 72} and r["speed_wins"] == 4
+    assert set(measurements) == {40, 48, 64, 72, 96} and r["speed_wins"] == 5
     for v in measurements.values():
         assert 0 < v["prep_s"] < v["new_s"] < v["base_s"]
         assert v["repeats"] == 2 and v["max_true"] <= 1e-5
     assert measurements[64]["speed"] == pytest.approx(1.27003447)
-    last = measurements[72]
-    assert (last["base_it"], last["new_it"]) == (2330, 1793)
-    assert last["prep_s"] == pytest.approx(1.7090226245)
-    assert last["speed"] == pytest.approx(1.24561855)
+    assert (measurements[72]["base_it"], measurements[72]["new_it"]) == (2330, 1793)
+    assert measurements[72]["prep_s"] == pytest.approx(1.7090226245)
+    assert measurements[72]["speed"] == pytest.approx(1.24561855)
+    large = measurements[96]
+    assert (large["base_it"], large["new_it"]) == (4040.5, 2854)
+    assert large["base_s"] == pytest.approx(3065.17375)
+    assert large["prep_s"] == pytest.approx(3.894194767)
+    assert large["new_s"] == pytest.approx(2063.07554477)
+    assert large["speed"] == pytest.approx(1.485730252)
+    delta = differences(verify.rows("scaling"))
+    assert set(delta) == set(cases)
+    assert delta[large["case"]] == pytest.approx(6.45553900457e-6, abs=1.0e-14)
+    assert max(delta.values()) == pytest.approx(1.24758542695e-5, abs=1.0e-14)
 
 
 def test_extinction_compares_each_repeat_and_polarization():

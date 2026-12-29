@@ -147,7 +147,7 @@ A reduction in iterations can be too small to pay for setup. These descriptive s
 
 **Explore a cell.** Run `make report` and open `run/heatmap.html` in a browser. Switch between DPL 15 and 30, elapsed time and iterations. Select a cell for the individual runs, both residuals, the relative difference in extinction efficiency and a command to repeat the comparison. Expand the runs to see the original Y and X values. The report works offline in English and Russian. Only Python and NumPy are required.
 
-For larger particles, see [elapsed time versus grid size on a logarithmic scale](docs/assets/scaling.svg). At $g=64$, $n=3$ and DPL 30 the two-polarization solve took **432.48 s with NPW** and **340.53 s with the learned correction**, including 1.03 s of block setup. [Inputs and timing details](results/README.md#grid-size-and-elapsed-time)
+For larger particles, see [elapsed time versus grid size on a logarithmic scale](docs/assets/scaling.svg). At $g=96$, $n=3$ and DPL 30 a prism with 766,464 dipoles took **51.1 minutes with NPW** and **34.4 minutes with the learned correction**. The two-polarization time includes 3.89 seconds of block setup. Both run orders favoured the network. [Inputs and timing details](results/README.md#grid-size-and-elapsed-time)
 
 ## How the network enters ADDA
 

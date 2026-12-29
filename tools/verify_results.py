@@ -116,7 +116,8 @@ def check_cases():
     )
     require(main.isdisjoint(high), "high and main share a mask")
     require(
-        set(cases("scaling")) == {Case("prism", (6, 1), g, 3, 30).key for g in (40, 48, 64, 72)},
+        set(cases("scaling"))
+        == {Case("prism", (6, 1), g, 3, 30).key for g in (40, 48, 64, 72, 96)},
         "the size series must keep index, aspect ratio and DPL fixed",
     )
     for dpl in (15, 30):
@@ -292,7 +293,7 @@ def report():
             f" {value['base_s']:10.3f} / {value['new_s']:8.3f}"
             f"   {value['speed_geomean']:7.4f}    {value['speed_sums']:7.4f}"
         )
-    for label in ("prism15", "prism30"):
+    for label in ("prism15", "prism30", "scaling"):
         delta = matched(rows(label))
         peak = max(delta.values())
         where = ", ".join(
