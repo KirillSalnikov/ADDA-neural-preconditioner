@@ -93,7 +93,22 @@ At DPL 15 the network reduced iteration counts in **36 of 36 conditions** and ti
 
 Each cell uses two repeats per arm with reversed run order and the **standard** analytical calibration. Labels give ratios rounded to two decimals. The shared colour scale is logarithmic and saturates at 0.625× and 1.6×. Near 1×, timing jitter alone can change the ranking. At fixed $g$, DPL 15 doubles the nominal width in wavelengths compared with DPL 30. This changes the physical problem. For a resolution study, hold $g/\mathrm{DPL}$ constant.
 
-Use the [offline report](../tools/explore.py) to inspect raw Y and X counts, true residuals, preparation, solver time and the command for one cell. The first command uses the published data. The next two regenerate one entire grid on your machine, which can take hours.
+### Extinction on both grids
+
+For every repeat, the `qext_y` and `qext_x` columns contain the dimensionless extinction efficiencies from ADDA's `CrossSec-Y` and `CrossSec-X`. For the same particle, repeat and polarization, we compute
+
+$$
+\delta_Q=\frac{|Q_{\mathrm{ext,neural}}-Q_{\mathrm{ext,NPW}}|}{|Q_{\mathrm{ext,NPW}}|}.
+$$
+
+| DPL | Matched comparisons | Median $\delta_Q$ | Maximum $\delta_Q$ | Where the maximum occurs |
+|---:|---:|---:|---:|---|
+| 15 | 144 | 2.31 × 10⁻⁶ | 1.16 × 10⁻⁵ | $g=36$, $n=3.5$, X, repeat 2 |
+| 30 | 144 | 6.01 × 10⁻⁷ | 5.88 × 10⁻⁶ | $g=32$, $n=3$, Y, both repeats |
+
+These are paired differences on the same lattice. Neither result is an exact reference. The residual tolerance applies to the linear system and does not bound the error in an observable. See [numerical checks](#numerical-checks) for validation against tighter solves on separate cases.
+
+Use the [offline report](../tools/explore.py) to inspect the two polarizations, true residuals, preparation, solver time and command for a cell. Expand **Individual runs** to see all eight extinction values in the selected cell. The first command uses the published data. The next two regenerate one entire grid on your machine, which can take hours.
 
 ```bash
 make report

@@ -145,7 +145,7 @@ python3 -m npw solve --mode auto --bf16 --fast --shape prism --params 6 1 --grid
 
 A reduction in iterations can be too small to pay for setup. These descriptive sweeps reuse six prism masks. They are separate from the held-out comparison. [DPL 15](docs/assets/prism15.svg) · [17 individual particles](docs/assets/cases.svg) · [Component tests](docs/assets/components.svg) · [Trial data](results/README.md)
 
-**Explore a cell.** Run `make report` and open `run/heatmap.html` in a browser. Switch between DPL 15 and 30, elapsed time and iterations. Select a cell to see the individual runs, true residuals for both polarizations and a command that repeats the comparison. The report works offline in English and Russian. Only Python and NumPy are required.
+**Explore a cell.** Run `make report` and open `run/heatmap.html` in a browser. Switch between DPL 15 and 30, elapsed time and iterations. Select a cell for the individual runs, both residuals, the relative difference in extinction efficiency and a command to repeat the comparison. Expand the runs to see the original Y and X values. The report works offline in English and Russian. Only Python and NumPy are required.
 
 For larger particles, see [elapsed time versus grid size on a logarithmic scale](docs/assets/scaling.svg). At $g=64$, $n=3$ and DPL 30 the two-polarization solve took **432.48 s with NPW** and **340.53 s with the learned correction**, including 1.03 s of block setup. [Inputs and timing details](results/README.md#grid-size-and-elapsed-time)
 
@@ -181,7 +181,7 @@ python3 -m npw benchmark --cases results/main.json --repeats 2 --out run/local
 <details>
 <summary><strong>Test coverage on the reference machine</strong></summary>
 
-The full CPU suite passed 118 tests. Two additional CUDA tests on an RTX 3090 Ti verified agreement with CPU tensors and a complete ADDA solve for both polarizations. Coverage.py measured 92% combined statement and branch coverage of the Python packages `npw`, `training` and `tools` in the CPU suite. The native C/C++ and Fortran code is exercised through integration tests and numerical comparisons. The percentage applies only to Python.
+The full CPU suite passed 122 tests. Two additional CUDA tests on an RTX 3090 Ti verified agreement with CPU tensors and a complete ADDA solve for both polarizations. Coverage.py measured 92% combined statement and branch coverage of the Python packages `npw`, `training` and `tools` in the CPU suite. The native C/C++ and Fortran code is exercised through integration tests and numerical comparisons. The percentage applies only to Python.
 
 After `make release-test`, run these optional commands inside the virtual environment.
 

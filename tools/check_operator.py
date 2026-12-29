@@ -11,6 +11,7 @@ from npw.experiment import load_cases
 from npw.native import solve, write_json
 from npw.predict import Particle, Predictor, digest, emit, memory_budget, solver_check
 
+from .extinction import read_qext
 from .verify_results import require
 
 # ADDA calculator.c, cubic LDR with propagation parallel to the z-axis.
@@ -68,11 +69,8 @@ def fields(folder, pol):
     table = np.loadtxt(folder / "out" / ("IntField-" + pol), skiprows=1, ndmin=2)
     raw = table[:, 4:10]
     v = raw[:, ::2] + 1j * raw[:, 1::2]
-    items = (folder / "out" / ("CrossSec-" + pol)).read_text().splitlines()
-    q = float(next(x.split("=")[1] for x in items if x.startswith("Qext")))
-    require(
-        np.isfinite(table).all() and np.isfinite(q) and v.shape == (len(table), 3), "invalid fields"
-    )
+    q = read_qext(folder, pol)
+    require(np.isfinite(table).all() and v.shape == (len(table), 3), "invalid fields")
     return table[:, :3], v, q
 
 

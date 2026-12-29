@@ -97,3 +97,85 @@ def test_native_scaling_includes_export_and_both_polarizations():
     assert (last["base_it"], last["new_it"]) == (2330, 1793)
     assert last["prep_s"] == pytest.approx(1.7090226245)
     assert last["speed"] == pytest.approx(1.24561855)
+
+
+def test_extinction_compares_each_repeat_and_polarization():
+    from tools.extinction import differences
+
+    sample = [
+        dict(case="a", arm=arm, repeat=j, qext_y=y, qext_x=x)
+        for j, arm, y, x in (
+            (0, "npw", 4, 2),
+            (0, "neural", 4, 2),
+            (1, "neural", 8, 3.75),
+            (1, "npw", 8, 4),
+        )
+    ]
+    assert differences(sample) == {"a": 0.0625}
+    with pytest.raises(ValueError, match="duplicate"):
+        differences(sample + [sample[0]])
+    with pytest.raises(ValueError, match="incomplete"):
+        differences(sample[:-1])
+    for value in (0, -1, "nan", "inf", "", None):
+        with pytest.raises(ValueError, match="Qext|qext_x"):
+            differences([dict(sample[0], qext_x=value), *sample[1:]])
+
+
+def test_published_extinction_uses_all_576_values():
+    from statistics import median
+
+    from tools.extinction import differences, matched
+
+    for d, key, peak, mid, pol in (
+        (15, "prism_6_1_g36_n3.5_d15_r1", 1.1619082268722437e-5, 2.305322983485748e-6, "x"),
+        (30, "prism_6_1_g32_n3_d30_r1", 5.880447275438786e-6, 6.006436777396093e-7, "y"),
+    ):
+        raw = verify.rows(f"prism{d}")
+        pairs = matched(raw)
+        assert len(pairs) == 144
+        largest = max(pairs.values())
+        winners = {k for k, v in pairs.items() if v == largest}
+        assert winners == {(key, j, pol) for j in ([1] if d == 15 else [0, 1])}
+        assert median(pairs.values()) == pytest.approx(mid, abs=1.0e-14)
+        gaps = differences(raw)
+        assert len(gaps) == 36 and max(gaps, key=gaps.get) == key
+        assert gaps[key] == pytest.approx(peak, abs=1.0e-14)
+        cells = explore.grid(d)["cells"]
+        assert {x["case"]: x["delta_qext"] for x in cells} == gaps
+        assert all(len(trial) == 11 for cell in cells for trial in cell["trials"])
+
+
+@pytest.mark.native
+def test_offline_grid_reads_real_cross_sections(monkeypatch, prism, tmp_path):
+    from npw.experiment import benchmark
+
+    folder = tmp_path / "particle"
+    c = prism.case
+    benchmark(folder, [c], Options())
+    monkeypatch.setattr(explore, "cases", lambda _: {c.key: c})
+    (cell,) = explore.grid(30, folder)["cells"]
+    assert cell["delta_qext"] < 1e-4
+    first = cell["trials"][0]
+    assert first[:3] == [1, 1, "npw"]
+    source = folder / c.key / "repeat_0/npw/out/CrossSec-Y"
+    assert first[9] == float(source.read_text().split("Qext")[1].split("=")[1].split()[0])
+    source.write_text("Qext = 3\nQext = 4\n")
+    with pytest.raises(ValueError, match="duplicate Qext"):
+        explore.grid(30, folder)
+    source.unlink()
+    with pytest.raises(FileNotFoundError):
+        explore.grid(30, folder)
+
+
+def test_legacy_time_only_csv_stays_readable(tmp_path):
+    cfg = dict(
+        inputs=[asdict(c) for c in verify.cases("prism15").values()],
+        repeats=2,
+        options=asdict(Options()),
+    )
+    (tmp_path / "config.json").write_text(json.dumps(cfg))
+    data = (verify.DATA / "prism15.csv").read_text().splitlines()
+    (tmp_path / "trials.csv").write_text("\n".join(line.rsplit(",", 2)[0] for line in data))
+    cells = explore.grid(15, tmp_path)["cells"]
+    assert all(c["delta_qext"] is None for c in cells)
+    assert all(len(r) == 9 for c in cells for r in c["trials"])

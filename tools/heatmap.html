@@ -35,7 +35,8 @@ article,section,details { padding:clamp(14px,2.4vw,27px); border-radius:15px; ba
 #axis { text-align:center; font-size:13px; margin:9px auto 15px }
 .legend { height:9px; border-radius:5px; background:linear-gradient(to right,#ac3f23,#f1af8f,#faf9f4,#afe1d5,#006c63) }
 .scale { font-size:13px; margin-top:5px; color:var(--sub) }
-#description, #status, #source { font-size:14px }
+#description, #status, #source, #agreement { font-size:14px }
+#agreement { margin:0 0 12px }
 #ratio { font-size:36px; font-weight:680; letter-spacing:-.02em; line-height:1.3; margin-top:14px }
 table { width:100%; border-collapse:collapse; text-align:right; font-size:14px; margin:14px 0 }
 td,th { padding:9px 3px; border-bottom:1px solid var(--line) }
@@ -82,6 +83,7 @@ footer { margin-top:15px }
       <thead><tr><th></th><th>NPW</th><th>NPW + U-Net</th></tr></thead>
       <tbody id="metrics"></tbody>
     </table>
+    <p id="agreement"></p>
     <small id="rerun"></small>
     <code id="command"></code>
   </section>
@@ -90,6 +92,7 @@ footer { margin-top:15px }
   <summary id="trials"></summary>
   <div class="scroll"><table><thead id="labels"></thead><tbody id="raw"></tbody></table></div>
   <p id="note"></p>
+  <p id="physical"></p>
 </details>
 <footer><p id="source"></p></footer>
 <script>
@@ -140,15 +143,23 @@ function select(c) {
   row("metrics",[tr("Iterations","Итерации"),count(c.base_it),count(c.new_it)]);
   const worst = arm => Math.max(...c.trials.filter(r => r[2]===arm).map(r => Math.max(r[7],r[8])));
   row("metrics",[tr("Max residual","Невязка"),exp(worst("npw")),exp(worst("neural"))]);
+  const hasQ = c.delta_qext !== null;
+  el("agreement").hidden = !hasQ;
+  text("agreement", hasQ ? tr("Largest relative difference in Qext","Макс. относительное расхождение Qext")+"　"+exp(c.delta_qext) : "");
   text("command", `python3 -m npw compare --shape prism --params 6 1 --grid ${g} --n ${n} --dpl ${dpl}${grids[dpl].flags}`);
   text("trials", tr("Individual runs","Все запуски")+"　·　"+c.case);
   el("labels").replaceChildren();
   el("raw").replaceChildren();
   row("labels",[tr("Run","Повтор"),tr("Order","Порядок"),tr("Arm","Метод"),tr("ADDA, s","ADDA, с"),
-    tr("Setup, s","Блоки, с"),"Y","X","ε Y","ε X"],"th");
-  for (const [j,k,arm,t,p,y,x,ey,ex] of c.trials) {
-    row("raw",[j,k,arm==="npw" ? "NPW" : "NPW + U-Net",fmt(t,4),fmt(p,4),y,x,exp(ey),exp(ex)]);
+    tr("Setup, s","Блоки, с"),"Y","X","ε Y","ε X",...(hasQ ? ["Qext Y","Qext X"] : [])],"th");
+  const q = value => value.toPrecision(10).replace(".", ru ? "," : ".");
+  for (const [j,k,arm,t,p,y,x,ey,ex,qy,qx] of c.trials) {
+    row("raw",[j,k,arm==="npw" ? "NPW" : "NPW + U-Net",fmt(t,4),fmt(p,4),y,x,exp(ey),exp(ex),
+      ...(hasQ ? [q(qy),q(qx)] : [])]);
   }
+  text("physical", hasQ ? tr(
+    "Qext is the extinction efficiency. For each repeat and polarization we divide the absolute difference by the NPW value. The maximum measures agreement on this grid.",
+    "Qext — коэффициент эффективности экстинкции. Для каждого повтора и поляризации делим модуль разности на значение с NPW. Максимум показывает согласие расчётов на этой сетке.") : "");
 }
 function draw() {
   const panel = grids[dpl], time = key==="speed";

@@ -10,6 +10,7 @@ from npw.case import Case
 from npw.experiment import Options
 from npw.geometry import adda_positions
 
+from . import extinction
 from .verify_results import PAIR, cases, check_files, check_pairs, require, rows
 
 
@@ -55,6 +56,11 @@ def grid(dpl, run=None):
         with (run / "trials.csv").open(newline="", encoding="utf-8") as file:
             data = list(csv.DictReader(file))
     report = check_pairs(data, spec, repeats, PAIR)
+    if run is not None and (run / "summary.json").is_file():
+        extinction.attach(data, run)
+    # A standalone timing CSV from an older local run may lack cross sections.
+    has_q = run is None or any(k in data[0] for k in ("qext_y", "qext_x"))
+    delta = extinction.differences(data) if has_q else {}
     cells = []
     for value in report["cases"]:
         key = value["case"]
@@ -74,6 +80,7 @@ def grid(dpl, run=None):
                     int(r["it_x"]),
                     float(r["true_y"]),
                     float(r["true_x"]),
+                    *([float(r["qext_y"]), float(r["qext_x"])] if has_q else []),
                 ]
             )
         cells.append(
@@ -82,6 +89,7 @@ def grid(dpl, run=None):
                 g=c.grid,
                 n=c.n,
                 size=len(adda_positions(c.shape, c.params, c.grid)[0]),
+                delta_qext=delta.get(key),
                 trials=sorted(trials),
             )
         )

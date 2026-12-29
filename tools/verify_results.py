@@ -9,6 +9,7 @@ import itertools
 import json
 import math
 import re
+import statistics
 from collections import Counter, defaultdict
 
 import numpy as np
@@ -20,6 +21,7 @@ from npw.predict import digest, metadata
 from training.records import SEEDS, particles, responses
 
 from .cold import stats as cold_stats
+from .extinction import matched
 
 DATA = ROOT / "results"
 PAIR = ("npw", "neural")
@@ -289,6 +291,16 @@ def report():
             f" {value['base_it']:10.1f} / {value['new_it']:8.1f} "
             f" {value['base_s']:10.3f} / {value['new_s']:8.3f}"
             f"   {value['speed_geomean']:7.4f}    {value['speed_sums']:7.4f}"
+        )
+    for label in ("prism15", "prism30"):
+        delta = matched(rows(label))
+        peak = max(delta.values())
+        where = ", ".join(
+            f"{c} {pol.upper()} repeat {j + 1}" for (c, j, pol), gap in delta.items() if gap == peak
+        )
+        print(
+            f"{label}   {len(delta)} relative Qext differences   "
+            f"median {statistics.median(delta.values()):.6g}   max {peak:.6g}   {where}"
         )
     old = aggregate(rows("main"), reference="previous")
     print(
