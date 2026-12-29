@@ -163,3 +163,6 @@ def test_benchmark_never_averages_a_partial_case(tmp_path):
     assert len(progress["failed"]) == 2 and progress["done"] == 1
     assert not (dest / "trials.csv").exists() and not (dest / "summary.json").exists()
     assert len(list(dest.glob("prism_*/repeat_*/summary.json"))) == 2
+    with pytest.raises(RuntimeError, match="failed pairs cannot be removed"):
+        main([*args, "--resume"])
+    assert json.loads((dest / "progress.json").read_text()) == progress

@@ -2,6 +2,7 @@
 
 import argparse
 import math
+import shlex
 import sys
 import time
 from datetime import datetime, timezone
@@ -43,6 +44,11 @@ def parser():
             q.add_argument("--mode", choices=("auto", "analytical", "neural"), default="auto")
         if name == "benchmark":
             q.add_argument("--repeats", type=int, default=2, help="even number of trials per arm")
+            q.add_argument(
+                "--resume",
+                action="store_true",
+                help="reuse verified pairs from an interrupted benchmark in --out",
+            )
         q.add_argument(
             "--out", type=Path, help="new results folder, defaults to a unique folder under run/"
         )
@@ -113,11 +119,24 @@ def main(argv=None):
     )
     suffix = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
     dest = (a.out or ROOT / "run" / (a.action + "_" + suffix)).resolve()
-    if dest.exists():
+    if getattr(a, "resume", False):
+        if not a.out or not dest.is_dir():
+            p.error("--resume requires the interrupted benchmark directory in --out")
+    elif dest.exists():
         p.error(f"output already exists, choose a new directory ({dest})")
     print("Results", dest, flush=True)
     if a.action == "benchmark":
-        r = benchmark(dest, load_cases(a.cases), options, a.repeats)
+        try:
+            r = benchmark(dest, load_cases(a.cases), options, a.repeats, resume=a.resume)
+        except KeyboardInterrupt:
+            print("Benchmark interrupted.", file=sys.stderr)
+            if (dest / "progress.json").exists() and not (dest / "summary.json").exists():
+                print(
+                    "Repeat the same command with --resume and --out",
+                    shlex.quote(str(dest)),
+                    file=sys.stderr,
+                )
+            return 130
         print(
             f"{r['count']} cases   geometric mean {r['speed_geomean']:.3f}x   "
             f"ratio of sums {r['speed_sums']:.3f}x   wins {r['speed_wins']}"

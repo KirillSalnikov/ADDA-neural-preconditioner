@@ -52,10 +52,25 @@ python3 -m npw batch --cases results/main.json --mode auto
 | `compare` | Run both arms with identical solver options and report a speedup only when both succeed. |
 | `solve` | Run one arm. `--mode analytical` forces NPW, `--mode neural` forces the network and `--mode auto` uses a pre-solve CPU cost estimate. |
 | `batch` | Read a [JSON array of particles](results/main.json). The model loads at most once. Each particle starts a new ADDA process. |
-| `benchmark` | Warm up once, alternate the order of the two arms and save all trials. Use `--repeats 2` or a larger even number. |
+| `benchmark` | Warm up, alternate the order of the two arms and checkpoint each complete pair. Use `--repeats 2` or a larger even number. |
 | `export` | Write `correction.npwb` and print a standalone command for the bundled ADDA binary. Run it from a fresh directory. |
 
 The default output is a unique directory in `run/`. Pass `--out PATH` to choose a new directory. Existing runs are protected. Look in `summary.json` and the per-arm `out/log` files. The flag `--fields` also writes `IntField-Y` and `IntField-X`. The [example input](results/example.json) is a starting point for a batch. For all flags use `python3 -m npw compare --help`.
+
+<details>
+<summary><strong>Resume an interrupted benchmark</strong></summary>
+
+Run the same command with `--resume` and the original `--out` path. For example, after interrupting the `run/local` benchmark in [Verification](#verification), run
+
+```bash
+python3 -m npw benchmark --cases results/main.json --repeats 2 --out run/local --resume
+```
+
+The driver checks the original settings, binaries, model files, CPU/GPU model and package versions. It verifies the recorded hashes of the complete pairs, warms up again and continues in the original order. An interrupted pair moves to `resume_001/interrupted/` and both arms run again. A recorded failure cannot be discarded by resuming. Use a new folder for changed settings or a completed benchmark. This works for runs created with checkpoint support.
+
+The `starts` field in `summary.json` records each session and how many pairs it reused. Use an uninterrupted run under stable load when comparing small timing differences.
+
+</details>
 
 <details>
 <summary><strong>Call from Python and inspect the internal field</strong></summary>
@@ -166,7 +181,7 @@ python3 -m npw benchmark --cases results/main.json --repeats 2 --out run/local
 <details>
 <summary><strong>Test coverage on the reference machine</strong></summary>
 
-The full CPU suite passed 111 tests. Two additional CUDA tests on an RTX 3090 Ti verified agreement with CPU tensors and a complete ADDA solve for both polarizations. Coverage.py measured 92% combined statement and branch coverage of the Python packages `npw`, `training` and `tools` in the CPU suite. The native C/C++ and Fortran code is exercised through integration tests and numerical comparisons. The percentage applies only to Python.
+The full CPU suite passed 118 tests. Two additional CUDA tests on an RTX 3090 Ti verified agreement with CPU tensors and a complete ADDA solve for both polarizations. Coverage.py measured 92% combined statement and branch coverage of the Python packages `npw`, `training` and `tools` in the CPU suite. The native C/C++ and Fortran code is exercised through integration tests and numerical comparisons. The percentage applies only to Python.
 
 After `make release-test`, run these optional commands inside the virtual environment.
 

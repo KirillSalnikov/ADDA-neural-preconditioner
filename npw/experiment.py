@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .case import WEIGHTS, Case, choose, kernel
+from .checkpoints import Journal, locked, runtime
 from .metrics import check_pairs, measurement
 from .native import FIXED, SOLVER, export, invocation, solve, write_json
 from .predict import Predictor, digest, solver_check
@@ -146,47 +147,50 @@ def load_cases(path):
     return cases
 
 
-def benchmark(folder, cases, opt, repeats=2):
+def benchmark(folder, cases, opt, repeats=2, *, resume=False):
     if repeats < 2 or repeats % 2:
         raise ValueError("balanced measurements require an even positive repeat count")
     dest = Path(folder).resolve()
-    dest.mkdir(exist_ok=False, parents=True)
+    if not cases or len({c.key for c in cases}) != len(cases):
+        raise ValueError("a benchmark needs distinct cases")
     records = []
-    failed = []
     config = dict(
         repeats=repeats,
         options=asdict(opt),
         inputs=[asdict(c) for c in cases],
         weights=digest(WEIGHTS / "model.npz"),
         solver=digest(FIXED if opt.fixed else SOLVER),
+        runtime=runtime(opt),
     )
-    write_json(dest / "config.json", config)
-    with Session(opt) as engine:
+    with locked(dest, resume), Session(opt) as engine:
+        journal = Journal(dest, config, resume)
+        if resume:
+            print(f"Verified {journal.previous} saved pairs. Resuming in {dest}", flush=True)
+        journal.begin()
         engine.load()
         # Exclude first-use initialization in both arms. Charge every measured export.
         warm = Case("ellipsoid", (0.81, 1.12), 12, 2.5, 30)
-        if not engine.run(warm, dest / "warmup")["ok"]:
+        if not engine.run(warm, journal.attempt / "warmup")["ok"]:
             raise RuntimeError("warm-up did not converge")
         for i, c in enumerate(cases):
             for j in range(repeats):
-                path = dest / c.key / f"repeat_{j}"
-                trial = engine.run(c, path, reverse=bool((i + j) % 2))
-                if not trial["ok"]:
-                    failed.append(dict(case=c.key, repeat=j))
-                else:
+                trial = journal.trial(engine, c, i, j)
+                if trial["ok"]:
                     for k, (arm, row) in enumerate(trial["tasks"].items()):
                         records.append(measurement(c, j, k, arm, row, trial["preparation"]))
-                # Keep the hashes and raw ADDA output. Blocks are reproducible and can be large.
-                (path / "correction.npwb").unlink()
-            write_json(dest / "progress.json", dict(done=i + 1, cases=len(cases), failed=failed))
             print(f"{i + 1}/{len(cases)}  {c.key}", flush=True)
-        if failed:
+        if journal.state["failed"]:
             raise RuntimeError(f"failed pairs retained in {dest}. No aggregate reported.")
         summary = check_pairs(records, [c.key for c in cases], repeats, ("npw", "neural"))
-        summary.update(model_load_s=engine.loaded, config=config)
-        write_json(dest / "summary.json", summary)
-        with (dest / "trials.csv").open("x", newline="") as stream:
+        summary.update(model_load_s=engine.loaded, config=config, starts=journal.state["starts"])
+        tmp = journal.attempt / "trials.csv.tmp"
+        with tmp.open("x", newline="") as stream:
             out = csv.DictWriter(stream, fieldnames=list(records[0]), lineterminator="\n")
             out.writeheader()
             out.writerows(records)
+        previous = dest / "trials.csv"
+        if previous.exists() and digest(tmp) != digest(previous):
+            raise ValueError("existing trials.csv differs from the verified records")
+        tmp.replace(previous)
+        write_json(dest / "summary.json", summary)
         return summary
