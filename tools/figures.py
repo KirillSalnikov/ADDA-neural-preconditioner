@@ -464,24 +464,31 @@ def scaling():
         return 94 + 481 * (g - sizes[0]) / (sizes[-1] - sizes[0])
 
     lower = min(0.3, min(baseline.min(), corrected.min()) * 0.88)
-    upper = 10 ** max(3, math.ceil(math.log10(max(baseline.max(), corrected.max()))))
+    ticks = [0.3, 1, 3, 10, 30, 100, 300, 1000, 3000, 10000, 30000, 100000]
+    ceiling = 1.08 * max(baseline.max(), corrected.max())
+    upper = next((v for v in ticks if v >= ceiling), ceiling)
 
     def y(v):
         return bottom - (bottom - top) * np.log(v / lower) / math.log(upper / lower)
 
     text(a, 43, 160, "Time, s", 12, INK, True)
-    for v in [0.3, 1, 3, 10, 30, 100, 300, 1000, 3000, 10000]:
+    for v in ticks:
         if lower <= v <= upper:
             rule(a, 83, y(v), 592, y(v), LINE, 0.8)
             text(a, 71, y(v), f"{v:g}", 10.6, SUB, False, "right")
+    last_label = -math.inf
     for g in sizes:
-        text(a, x(g), 574, str(g), 10.4, SUB, False, "center")
+        rule(a, x(g), bottom + 3, x(g), bottom + 8, SUB, 0.75)
+        if x(g) - last_label > 23 or g == sizes[-1]:
+            text(a, x(g), 574, str(g), 10.4, SUB, False, "center")
+            last_label = x(g)
     text(a, 336, 605, "Grid size g", 11, SUB, False, "center")
     for col, values, marker, left, label in [
         (BLUE, baseline, "s", 170, "NPW"),
         (GOOD, corrected, "o", 315, "NPW + U-Net"),
     ]:
-        rule(a, left, 160, left + 34, 160, col, 2.1)
+        style = "-" if col == GOOD else "--"
+        rule(a, left, 160, left + 34, 160, col, 2.1, linestyle=style)
         a.scatter(left + 17, 160, s=43, marker=marker, color=col, zorder=4)
         text(a, left + 44, 160, label, 11.3, col, True)
         # A visible gap separates the OS-scheduled and CPU-pinned trials.
@@ -495,11 +502,11 @@ def scaling():
                 marker=marker,
                 markersize=6,
                 markeredgewidth=0,
-                linestyle="-" if col == GOOD else "--",
+                linestyle=style,
                 zorder=3,
             )
     rule(a, x(38), top, x(38), bottom, SUB, 0.8, linestyle=":")
-    headers = [("g", 661), ("NPW", 756), ("+ Net", 857), ("Setup", 957), ("Ratio", 1059)]
+    headers = [("g", 661), ("NPW", 756), ("+ Net", 857), ("Setup", 957), ("Speedup", 1059)]
     for label, xx in headers:
         text(a, xx, 160, label, 11.1, INK, True, "right")
     step = (bottom + 29 - top) / len(sizes)
@@ -544,6 +551,8 @@ def render(folder=ASSETS, pdf=None):
     }
     folder = Path(folder)
     folder.mkdir(exist_ok=True, parents=True)
+    if pdf is not None:
+        Path(pdf).parent.mkdir(exist_ok=True, parents=True)
     from contextlib import nullcontext
 
     info = dict(Title="ADDA | NPW + U-Net", CreationDate=None, ModDate=None)

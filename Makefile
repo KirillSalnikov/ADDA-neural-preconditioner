@@ -44,7 +44,7 @@ check:
 	$(PYTHON) -m tools.verify_results
 
 figures: check
-	$(PYTHON) -m tools.figures
+	$(PYTHON) -m tools.figures --pdf run/figures.pdf
 
 report: check
 	$(PYTHON) -m tools.explore

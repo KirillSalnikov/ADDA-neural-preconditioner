@@ -40,6 +40,44 @@ def test_prism15_under_load_and_complete_offline_reader(tmp_path):
         assert len(group["cells"]) == 36 and not group["local"]
         assert all(len(c["trials"]) == 4 for c in group["cells"])
         assert group["cells"] == explore.grid(int(d))["cells"]
+    assert "large" not in data["15"]
+    large = data["30"]["large"]
+    assert sorted(c["g"] for c in large) == [40, 48, 64, 72, 96, 128]
+    assert all(c["n"] == 3 and len(c["trials"]) == 4 for c in large)
+    last = max(large, key=lambda cell: cell["g"])
+    assert last["size"] == 1816064
+    assert last["speed"] == pytest.approx(1.308704148)
+    assert last["delta_qext"] == pytest.approx(1.31659740928e-5, abs=1.0e-14)
+
+
+def test_local_larger_prisms_keep_their_own_measurements(tmp_path):
+    cfg = dict(
+        inputs=[asdict(c) for c in verify.cases("scaling").values()],
+        repeats=2,
+        options=asdict(Options(fixed=True)),
+    )
+    (tmp_path / "config.json").write_text(json.dumps(cfg))
+    data = (verify.DATA / "scaling.csv").read_text()
+    table = tmp_path / "trials.csv"
+    table.write_text(data)
+    output = tmp_path / "ru.html"
+    explore.write(output, "ru", tmp_path)
+    page = output.read_text()
+    panels = json.loads(page.split("const grids = ", 1)[1].split(";\n", 1)[0])
+    assert set(panels) == {"30"}
+    panel = panels["30"]
+    assert panel["local"] and panel["cells"] == [] and panel["flags"] == " --fixed"
+    assert panel["large"] == explore.grid(30, large=True)["cells"]
+    with pytest.raises(ValueError, match="use DPL 30"):
+        explore.grid(15, large=True)
+    table.write_text("\n".join(data.splitlines()[:-1]))
+    with pytest.raises(ValueError, match="missing"):
+        explore.write(output, "ru", tmp_path)
+    assert output.read_text() == page
+    cfg["inputs"][0]["n"] = 4
+    (tmp_path / "config.json").write_text(json.dumps(cfg))
+    with pytest.raises(ValueError, match="6 prism cases in scaling"):
+        explore.write(output, "ru", tmp_path)
 
 
 def test_local_readout_and_missing_run(tmp_path):
@@ -90,7 +128,7 @@ def test_native_scaling_includes_export_and_both_polarizations():
     cases = verify.cases("scaling")
     r = verify.panel("scaling")
     measurements = {cases[v["case"]].grid: v for v in r["cases"]}
-    assert set(measurements) == {40, 48, 64, 72, 96} and r["speed_wins"] == 5
+    assert set(measurements) == {40, 48, 64, 72, 96, 128} and r["speed_wins"] == 6
     for v in measurements.values():
         assert 0 < v["prep_s"] < v["new_s"] < v["base_s"]
         assert v["repeats"] == 2 and v["max_true"] <= 1e-5
@@ -107,7 +145,42 @@ def test_native_scaling_includes_export_and_both_polarizations():
     delta = differences(verify.rows("scaling"))
     assert set(delta) == set(cases)
     assert delta[large["case"]] == pytest.approx(6.45553900457e-6, abs=1.0e-14)
-    assert max(delta.values()) == pytest.approx(1.24758542695e-5, abs=1.0e-14)
+    assert delta[measurements[64]["case"]] == pytest.approx(1.24758542695e-5, abs=1.0e-14)
+    assert delta[measurements[128]["case"]] == max(delta.values())
+    assert max(delta.values()) == pytest.approx(1.31659740928e-5, abs=1.0e-14)
+
+
+def test_largest_native_case_uses_both_complete_pairs():
+    cases = verify.cases("scaling")
+    (key,) = [c.key for c in cases.values() if c.grid == 128]
+    assert cases[key] == verify.cases("large")[key]
+    trials = [v for v in verify.rows("scaling") if v["case"] == key]
+    assert [(int(v["repeat"]), int(v["order"]), v["arm"]) for v in trials] == [
+        (0, 0, "npw"),
+        (0, 1, "neural"),
+        (1, 0, "neural"),
+        (1, 1, "npw"),
+    ]
+    assert [(int(v["it_y"]), int(v["it_x"])) for v in trials] == [
+        (4258, 3340),
+        (3044, 2365),
+        (3086, 2373),
+        (4131, 3339),
+    ]
+
+    def total(row):
+        return float(row["wall_s"]) + float(row["prep_s"])
+
+    a, b, c, d = trials
+    assert total(a) / total(b) == pytest.approx(1.274256065)
+    assert total(d) / total(c) == pytest.approx(1.343981435)
+    (point,) = [v for v in verify.panel("scaling")["cases"] if v["case"] == key]
+    assert (point["base_it"], point["new_it"]) == (7534, 5434)
+    assert point["base_s"] == pytest.approx(14133.1664)
+    assert point["new_s"] == pytest.approx(10799.359370412)
+    assert point["prep_s"] == pytest.approx(9.242870412)
+    assert point["speed"] == pytest.approx(1.308704148)
+    assert point["max_true"] == pytest.approx(9.8554167559e-6, abs=1.0e-14)
 
 
 def test_extinction_compares_each_repeat_and_polarization():

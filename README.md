@@ -145,9 +145,9 @@ python3 -m npw solve --mode auto --bf16 --fast --shape prism --params 6 1 --grid
 
 A reduction in iterations can be too small to pay for setup. These descriptive sweeps reuse six prism masks. They are separate from the held-out comparison. [DPL 15](docs/assets/prism15.svg) · [17 individual particles](docs/assets/cases.svg) · [Component tests](docs/assets/components.svg) · [Trial data](results/README.md)
 
-**Explore a cell.** Run `make report` and open `run/heatmap.html` in a browser. Switch between DPL 15 and 30, elapsed time and iterations. Select a cell for the individual runs, both residuals, the relative difference in extinction efficiency and a command to repeat the comparison. Expand the runs to see the original Y and X values. The report works offline in English and Russian. Only Python and NumPy are required.
+**Explore a cell.** Run `make report` and open `run/heatmap.html` in a browser. Switch between DPL 15 and 30, elapsed time and iterations. At DPL 30 a separate row shows the six larger prisms at $n=3$. Select a cell for the individual runs, both residuals, the relative difference in extinction efficiency and a command to repeat the comparison. Expand the runs to see the original Y and X values. The report works offline in English and Russian. Only Python and NumPy are required.
 
-For larger particles, see [elapsed time versus grid size on a logarithmic scale](docs/assets/scaling.svg). At $g=96$, $n=3$ and DPL 30 a prism with 766,464 dipoles took **51.1 minutes with NPW** and **34.4 minutes with the learned correction**. The two-polarization time includes 3.89 seconds of block setup. Both run orders favoured the network. [Inputs and timing details](results/README.md#grid-size-and-elapsed-time)
+**How much time does it save on a large particle?** At $n=3$ and DPL 30, the hexagonal prism at $g=96$ took 51.1 minutes with NPW and 34.4 minutes with the correction. At $g=128$ the system has 5,448,192 complex unknowns. The median time for both polarizations fell from **235.6 to 180.0 minutes** (1.309×), including 9.24 seconds to prepare and save the correction. The network saved time in both run orders at both sizes. [Log-scale plot](docs/assets/scaling.svg) · [Individual runs and limitations](results/README.md#grid-size-and-elapsed-time)
 
 ## How the network enters ADDA
 
@@ -175,13 +175,13 @@ python3 -m npw benchmark --cases results/main.json --repeats 2 --out run/local
 * `make check` validates the archive, pairs, order, residuals, mask identities and published statistics.
 * `make test` exercises the normal CPU path and actual ADDA processes. `make release-test` also builds the fixed FFT plan and the low-startup bridge, compares all eight shapes with an independent operator, checks malformed inputs and reruns the two final training updates. It checks every occupied coordinate in order and all FFT grid sizes against ADDA's own geometry export for 457 combinations of shape, parameters and grid size.
 * The tests compare the published timing ratios with the raw trials. They check a real iteration reduction on the example and verify that failed solves never enter a speedup. They impose no wall-time threshold on another machine. To test the optional CUDA convolutions, install a CUDA build of PyTorch and run `python3 -m pytest -q -m cuda` after `make`.
-* `make figures` regenerates the GitHub artwork from the numerical data. `python3 -m tools.figures --pdf run/figures.pdf` also creates a print copy.
+* `make figures` regenerates the GitHub artwork and a six-page print copy at `run/figures.pdf`. To leave the tracked images untouched, run `python3 -m tools.figures --out run/plots --pdf run/figures.pdf`.
 * [The training guide](training/README.md) explains how to replay 9,984 measured solver calls and how to repeat individual experiments. The earlier U-Net pretraining corpus is outside the scope of this branch.
 
 <details>
 <summary><strong>Test coverage on the reference machine</strong></summary>
 
-The full CPU suite passed 122 tests. Two additional CUDA tests on an RTX 3090 Ti verified agreement with CPU tensors and a complete ADDA solve for both polarizations. Coverage.py measured 92% combined statement and branch coverage of the Python packages `npw`, `training` and `tools` in the CPU suite. The native C/C++ and Fortran code is exercised through integration tests and numerical comparisons. The percentage applies only to Python.
+The full CPU suite passed 124 tests. Two additional CUDA tests on an RTX 3090 Ti verified agreement with CPU tensors and a complete ADDA solve for both polarizations. Coverage.py measured 92% combined statement and branch coverage of the Python packages `npw`, `training` and `tools` in the CPU suite. The native C/C++ and Fortran code is exercised through integration tests and numerical comparisons. The percentage applies only to Python.
 
 After `make release-test`, run these optional commands inside the virtual environment.
 

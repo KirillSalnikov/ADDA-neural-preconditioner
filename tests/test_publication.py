@@ -76,9 +76,11 @@ def test_regenerate_all_figures_and_check_heatmap_numbers(tmp_path):
     from tools import verify_results as verify
 
     out = tmp_path / "assets"
-    pdf = tmp_path / "plots.pdf"
+    pdf = tmp_path / "new" / "plots.pdf"
     figures.render(out, pdf)
-    assert pdf.read_bytes().startswith(b"%PDF-")
+    data = pdf.read_bytes()
+    assert data.startswith(b"%PDF-")
+    assert len(re.findall(rb"/Type\s*/Page\b", data)) == 6
     assert {q.name for q in out.iterdir()} == {q.name for q in (ROOT / "docs/assets").iterdir()}
     for dpl in (15, 30):
         measured = verify.panel(f"prism{dpl}")["cases"]
@@ -89,6 +91,34 @@ def test_regenerate_all_figures_and_check_heatmap_numbers(tmp_path):
             assert Counter(t for t in texts if re.fullmatch(r"\d+\.\d\d", t)) == expected
         finally:
             figures.plt.close(f)
+
+    f = figures.scaling()
+    try:
+        # Check the displayed rows, including setup, against both source panels.
+        rows = {}
+        for label in f.axes[0].texts:
+            x, y = label.get_position()
+            if x > 620 and y > 160:
+                rows.setdefault(y, []).append((x, label.get_text()))
+        displayed = [[s for _, s in sorted(row)] for _, row in sorted(rows.items())]
+        expected = []
+        for name in ("prism30", "scaling"):
+            cases = verify.cases(name)
+            for record in verify.panel(name)["cases"]:
+                case = cases[record["case"]]
+                if case.n == 3:
+                    expected.append(
+                        [
+                            str(case.grid),
+                            f"{record['base_s']:.3f}",
+                            f"{record['new_s']:.3f}",
+                            f"{record['prep_s']:.3f}",
+                            f"{record['speed']:.2f}×",
+                        ]
+                    )
+        assert displayed == sorted(expected, key=lambda row: int(row[0]))
+    finally:
+        figures.plt.close(f)
 
 
 def test_fixed_build_preserves_original_sources_and_ignores_binaries(tmp_path, monkeypatch):

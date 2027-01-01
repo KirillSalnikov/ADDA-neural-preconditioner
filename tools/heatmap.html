@@ -27,11 +27,13 @@ button[aria-pressed=true] { color:var(--on); background:var(--strong) }
 button:focus-visible,summary:focus-visible { outline:3px solid #4587ee; outline-offset:3px }
 main { display:grid; grid-template-columns:1.38fr 1fr; gap:14px }
 article,section,details { padding:clamp(14px,2.4vw,27px); border-radius:15px; background:var(--panel) }
-#grid { display:grid; grid-template-columns:30px repeat(6,minmax(0,1fr)); gap:4px;
+.matrix { display:grid; grid-template-columns:30px repeat(6,minmax(0,1fr)); gap:4px;
   color:var(--sub); text-align:center; font-size:14px; line-height:2.5 }
-#grid button { border-radius:4px; padding:0; min-height:48px; font-size:clamp(12px,1.5vw,16px); position:relative }
-#grid button[aria-pressed=true] { box-shadow:0 0 0 2px var(--ink); text-decoration:underline; text-underline-offset:4px }
-#grid button:hover { text-decoration:underline }
+.matrix button { border-radius:4px; padding:0; min-height:48px; font-size:clamp(12px,1.5vw,16px); position:relative }
+.matrix button[aria-pressed=true] { box-shadow:0 0 0 2px var(--ink); text-decoration:underline; text-underline-offset:4px }
+.matrix button:hover { text-decoration:underline }
+#grid:not(:empty) + #extension { margin-top:17px; padding-top:12px; border-top:1px dashed var(--line) }
+#large-title { font-size:14px; font-weight:650; text-align:center; color:var(--ink) }
 #axis { text-align:center; font-size:13px; margin:9px auto 15px }
 .legend { height:9px; border-radius:5px; background:linear-gradient(to right,#ac3f23,#f1af8f,#faf9f4,#afe1d5,#006c63) }
 .scale { font-size:13px; margin-top:5px; color:var(--sub) }
@@ -49,11 +51,11 @@ details { margin:14px 0 }
 .scroll { overflow:auto }
 .scroll table { white-space:nowrap; min-width:645px }
 footer { margin-top:15px }
-@media(max-width:820px) { main { grid-template-columns:1fr } #grid button { font-size:15px } }
+@media(max-width:820px) { main { grid-template-columns:1fr } .matrix button { font-size:15px } }
 @media(max-width:510px) {
   article,section,details { padding:12px }
-  #grid { grid-template-columns:22px repeat(6,minmax(0,1fr)); gap:3px; font-size:12px }
-  #grid button { font-size:12px; min-height:44px }
+  .matrix { grid-template-columns:22px repeat(6,minmax(0,1fr)); gap:3px; font-size:12px }
+  .matrix button { font-size:12px; min-height:44px }
   button { padding:5px 10px; min-height:44px }
   .scale { font-size:12px }
   nav { margin:17px 0 12px }
@@ -69,7 +71,11 @@ footer { margin-top:15px }
 </nav>
 <main>
   <article>
-    <div id="grid"></div>
+    <div id="grid" class="matrix"></div>
+    <div id="extension" hidden>
+      <p id="large-title"></p>
+      <div id="large" class="matrix"></div>
+    </div>
     <p id="axis"></p>
     <div class="legend"></div>
     <div class="row scale"><span id="below"></span><span>1×</span><span id="above"></span></div>
@@ -129,14 +135,21 @@ function color(b, value) {
 function select(c) {
   g = c.g;
   n = c.n;
-  for (const b of el("grid").querySelectorAll("button")) pressed(b, b.id === c.case);
+  for (const b of document.querySelectorAll(".matrix button")) pressed(b, b.id === c.case);
   text("particle", `g = ${g}　 n = ${fmt(n,1)}　 DPL ${dpl}`);
-  text("description", c.size+tr(" dipoles", " диполей")+"　·　"+tr("width", "ширина")+" ≈ "+fmt(g/dpl)+" λ");
+  const size = c.size.toLocaleString(ru ? "ru-RU" : "en-US");
+  text("description", size+tr(" dipoles", " диполей")+"　·　"+tr("width", "ширина")+" ≈ "+fmt(g/dpl)+" λ");
   const v = c[key], delta = 100*(1-1/v);
   el("ratio").style.color = v>1 ? "var(--ok)" : v<1 ? "var(--bad)" : "var(--ink)";
   text("ratio", fmt(v,3)+"×");
   const label = key==="speed" ? tr("Elapsed time", "Время") : tr("Iterations", "Число итераций");
-  text("status", label+" "+(delta>0 ? "−" : delta<0 ? "+" : "")+fmt(Math.abs(delta),1)+"%");
+  let status = label+" "+(delta>0 ? "−" : delta<0 ? "+" : "")+fmt(Math.abs(delta),1)+"%";
+  const seconds = Math.round(Math.abs(c.base_s - c.new_s));
+  if (key==="speed" && seconds >= 60) {
+    status += " · " + (delta>0 ? "−" : "+") + Math.floor(seconds/60) + tr(" min ", " мин ") +
+              seconds%60 + tr(" s", " с");
+  }
+  text("status", status);
   el("metrics").replaceChildren();
   row("metrics",[tr("Total, s","Всего, с"),fmt(c.base_s,3),fmt(c.new_s,3)]);
   row("metrics",[tr("Block setup, s","Блоки, с"),"—",fmt(c.prep_s,3)]);
@@ -187,16 +200,26 @@ function draw() {
     tr(" Repeats per arm — "," Повторов для каждого метода — ")+panel.repeats+
     tr(". Block setup is included. The model is already loaded. DPL counts dipoles per wavelength in the host medium.",
        ". Подготовка блоков учтена. Модель уже в памяти. DPL — число диполей на длину волны в окружающей среде."));
-  const grid = el("grid");
+  const large = panel.large || [];
+  el("extension").hidden = !large.length;
+  text("large-title", tr("Larger grids at n = 3 and DPL 30", "Крупные сетки при n = 3 и DPL = 30"));
+  matrix(el("grid"), panel.cells);
+  matrix(el("large"), large);
+  const cells = panel.cells.concat(large);
+  // Large grids have no DPL 15 counterpart. Return to the usual g=32, n=3 cell.
+  select(cells.find(c=>c.g===g && c.n===n) || cells.find(c=>c.g===32 && c.n===3) || cells.find(c=>c.g===128));
+}
+function matrix(grid, cells) {
   grid.replaceChildren();
+  if (!cells.length) return;
   const axis = value => { const a=document.createElement("span"); a.textContent=value; grid.appendChild(a); };
   axis("n");
-  const sizes = [...new Set(panel.cells.map(c=>c.g))].sort((a,b)=>a-b);
+  const sizes = [...new Set(cells.map(c=>c.g))].sort((a,b)=>a-b);
   sizes.forEach(axis);
-  for (const index of [...new Set(panel.cells.map(c=>c.n))].sort((a,b)=>b-a)) {
+  for (const index of [...new Set(cells.map(c=>c.n))].sort((a,b)=>b-a)) {
     axis(fmt(index,1));
     for (const size of sizes) {
-      const c = panel.cells.find(item=>item.n===index && item.g===size);
+      const c = cells.find(item=>item.n===index && item.g===size);
       const b = document.createElement("button");
       b.id=c.case;
       b.textContent=fmt(c[key]);
@@ -206,7 +229,6 @@ function draw() {
       grid.appendChild(b);
     }
   }
-  select(panel.cells.find(c=>c.g===g && c.n===n));
 }
 el("language").onclick = () => { ru=!ru; draw(); };
 el("speed").onclick = () => { key="speed"; draw(); };

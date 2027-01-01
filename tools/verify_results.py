@@ -117,7 +117,7 @@ def check_cases():
     require(main.isdisjoint(high), "high and main share a mask")
     require(
         set(cases("scaling"))
-        == {Case("prism", (6, 1), g, 3, 30).key for g in (40, 48, 64, 72, 96)},
+        == {Case("prism", (6, 1), g, 3, 30).key for g in (40, 48, 64, 72, 96, 128)},
         "the size series must keep index, aspect ratio and DPL fixed",
     )
     for dpl in (15, 30):
